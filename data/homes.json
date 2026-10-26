@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "House List",
-    "updated": "2026-10-24",
+    "updated": "2026-10-25",
     "honeywell": {
       "name": "Honeywell Global HQ",
       "address": "855 South Mint Street, Charlotte, NC 28202",
@@ -22,7 +22,8 @@
       "Status/price refresh 2026-10-24 from MLS portal checks.",
       "10110 Whispering Falls Ave (Plantation Falls / Mint Hill, MLS #4437048) added 2026-10-24.",
       "10520 Old Wayside Rd (Ballantyne CC 6th tee, MLS #4437260) added 2026-10-24.",
-      "5624 Five Knolls updated to Active MLS #4434318 ($1.995M, 6bd / 6,943 sqft) — was Zestimate-only Coming soon."
+      "5624 Five Knolls updated to Active MLS #4434318 ($1.995M, 6bd / 6,943 sqft) — was Zestimate-only Coming soon.",
+      "11219 McClure Manor Dr (Ballantyne CC / McClure Manor) added 2026-10-25 from Zillow — Off market; price is Zestimate (~$2.15M). No public Active MLS found."
     ]
   },
   "homes": [
@@ -102,6 +103,46 @@
       "url": "https://www.redfin.com/NC/Charlotte/14812-Jockeys-Ridge-Dr-28277/home/44081352",
       "basement": "Finished",
       "garageBays": 4,
+      "peakCommuteAvg": 42,
+      "peakCommuteMin": 30,
+      "peakCommuteMax": 55
+    },
+    {
+      "id": "mcclure-manor",
+      "address": "11219 McClure Manor Dr",
+      "city": "Charlotte",
+      "state": "NC",
+      "zip": "28277",
+      "status": "Off market",
+      "price": 2149100,
+      "beds": 5,
+      "baths": "5 full + 2 half",
+      "sqft": 6272,
+      "lotAcres": 0.41,
+      "year": 2005,
+      "garage": 3,
+      "hoaMo": 176,
+      "ppsf": 343,
+      "pool": "Verify on photos / when listed",
+      "secondLiving": "Verify layout (bonus / media common on street)",
+      "gated": false,
+      "community": "Ballantyne Country Club (McClure Manor / clubhouse section)",
+      "elem": "Ballantyne Elem (verify assignment)",
+      "middle": "Community House MS",
+      "high": "Ardrey Kell HS · 9/10",
+      "schoolBand": "Top",
+      "schoolNote": "CMS Ballantyne — Ardrey Kell is a top CMS HS; confirm exact assignment with CMS.",
+      "commuteRush": "30–55 min",
+      "commuteOffPeak": "20–30 min",
+      "commuteRoute": "I-485 / I-77 → Mint St",
+      "golf": "Ballantyne CC — clubhouse-section street; membership optional (not confirmed on-course)",
+      "golfKind": "Club in community",
+      "dom": "—",
+      "highlights": "Zillow Off market. Zestimate $2.15M ($1.96–2.36M). Brick, 2005, 6,272 sqft / 5 bd / 7 ba. HOA stored as typical BCC ~$176/mo (Zillow showed $344 — verify). Garage/pool/basement not confirmed on public page.",
+      "source": "Zillow",
+      "url": "https://www.zillow.com/homedetails/11219-McClure-Manor-Dr-Charlotte-NC-28277/54498601_zpid/",
+      "basement": "None",
+      "garageBays": 3,
       "peakCommuteAvg": 42,
       "peakCommuteMin": 30,
       "peakCommuteMax": 55
