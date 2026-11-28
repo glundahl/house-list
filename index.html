@@ -349,7 +349,8 @@
   tr.excluded td { opacity: 0.45; }
   tr.excluded .addr { text-decoration: line-through; }
   .card.excluded { opacity: 0.5; border-style: dashed; }
-  .card-exclude {
+  .card-exclude,
+  .card-watch {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -357,6 +358,23 @@
     color: var(--text-muted);
     margin-bottom: 10px;
   }
+  .watch-cell {
+    width: 52px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .watch-cell input,
+  .card-watch input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent2);
+    cursor: pointer;
+  }
+  th.watch-cell { font-size: 10px; letter-spacing: .02em; }
+  tr.watching td { box-shadow: inset 3px 0 0 var(--accent2); }
+  .card.watching { border-color: var(--accent2); }
+  .badge.watching { color: var(--accent2); border-color: #1f6feb; }
+  .badge.archived { color: var(--text-muted); }
   .personal-bar {
     display: flex;
     flex-wrap: wrap;
@@ -426,6 +444,7 @@
       <button class="tab" data-panel="golf">Golf</button>
       <button class="tab" data-panel="cards">Cards</button>
       <button class="tab" data-panel="all">All specs</button>
+      <button class="tab" data-panel="archive">Archive</button>
     </div>
 
     <div class="filters">
@@ -452,6 +471,8 @@
       </label>
       <button type="button" id="clearExcludes">Clear my excludes</button>
       <span id="excludeCount"></span>
+      <button type="button" id="clearWatching">Clear my watching</button>
+      <span id="watchCount"></span>
       <button type="button" class="reload-latest" id="reloadLatest" title="Clear cache and fetch the newest site build">Reload latest</button>
       <span class="build-tag" id="buildTag"></span>
     </div>
@@ -467,15 +488,17 @@
     <section class="panel" id="panel-golf"></section>
     <section class="panel" id="panel-cards"></section>
     <section class="panel" id="panel-all"></section>
+    <section class="panel" id="panel-archive"></section>
 
     <p class="footer" id="footer"></p>
   </main>
 
 <script>
 const bandRank = { Top: 0, Strong: 1, Mixed: 2 };
-const APP_BUILD = '2026-11-26a'; // bump on each deploy so phones can confirm they got latest
+const APP_BUILD = '2026-11-28a'; // bump on each deploy so phones can confirm they got latest
 const STORAGE_KEY = 'house-list-excludes-v1';
 const HIDE_KEY = 'house-list-hide-excluded-v1';
+const WATCH_KEY = 'house-list-watch-archived-v1';
 const CAVEATS_KEY = 'house-list-caveats-open-v1';
 const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const statusClass = (s) => s === 'Active' ? 'active' : s === 'Sold' ? 'sold' : 'contract';
@@ -488,6 +511,7 @@ let maxPeakCommute = null;
 let peakMode = 'avg'; // min | avg | max
 let excludedIds = new Set();
 let hideExcluded = false;
+let watchingIds = new Set(); // personal: show shared-archived homes in normal tabs
 
 async function clearSiteCaches() {
   if (!('caches' in window)) return;
@@ -516,9 +540,13 @@ function loadPersonal() {
     const arr = raw ? JSON.parse(raw) : [];
     excludedIds = new Set(Array.isArray(arr) ? arr : []);
     hideExcluded = localStorage.getItem(HIDE_KEY) === '1';
+    const watchRaw = localStorage.getItem(WATCH_KEY);
+    const watchArr = watchRaw ? JSON.parse(watchRaw) : [];
+    watchingIds = new Set(Array.isArray(watchArr) ? watchArr : []);
   } catch (_) {
     excludedIds = new Set();
     hideExcluded = false;
+    watchingIds = new Set();
   }
 }
 
@@ -526,6 +554,7 @@ function savePersonal() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...excludedIds]));
     localStorage.setItem(HIDE_KEY, hideExcluded ? '1' : '0');
+    localStorage.setItem(WATCH_KEY, JSON.stringify([...watchingIds]));
   } catch (_) { /* private mode / quota */ }
 }
 
@@ -538,6 +567,26 @@ function setExcluded(id, on) {
   else excludedIds.delete(id);
   savePersonal();
   render();
+}
+
+function isArchived(h) {
+  return !!h.archived;
+}
+
+function isWatching(h) {
+  return watchingIds.has(h.id);
+}
+
+function setWatching(id, on) {
+  if (on) watchingIds.add(id);
+  else watchingIds.delete(id);
+  savePersonal();
+  render();
+}
+
+/** In normal tabs: not archived, or archived but personally pinned back. */
+function inNormalList(h) {
+  return !isArchived(h) || isWatching(h);
 }
 
 function peakValue(h) {
@@ -560,7 +609,8 @@ async function boot() {
     `Honeywell commute → ${h.address} (${h.note}). Updated ${DATA.meta.updated}.`;
   document.getElementById('caveatsBody').innerHTML =
     `<strong>Read this:</strong> ${DATA.meta.caveats.join(' ')} ` +
-    `<strong>Personal excludes</strong> are saved on this device/browser only (not shared). ` +
+    `<strong>Personal excludes</strong> and <strong>Show in normal</strong> (for archived homes) are saved on this device/browser only (not shared). ` +
+    `<strong>Shared archive</strong> is set in the data file and applies to everyone after deploy. ` +
     `Tap <strong>Reload latest</strong> if the home-screen app looks stale (iPhone and Android).`;
   const caveatsEl = document.getElementById('caveats');
   // First visit: open once. After that, remember last open/closed (default closed).
@@ -577,7 +627,7 @@ async function boot() {
     } catch (_) { /* ignore */ }
   });
   document.getElementById('footer').textContent =
-    `Excludes persist in this browser. Build ${APP_BUILD} — use Reload latest to pull updates.`;
+    `Excludes and watching persist in this browser. Shared archive is in the data file. Build ${APP_BUILD} — use Reload latest to pull updates.`;
   const hideEl = document.getElementById('hideExcluded');
   hideEl.checked = hideExcluded;
   document.getElementById('hideExcludedLabel').classList.toggle('on', hideExcluded);
@@ -635,19 +685,40 @@ function bindUi() {
     savePersonal();
     render();
   });
+  document.getElementById('clearWatching').addEventListener('click', () => {
+    if (watchingIds.size && !confirm('Clear all personal “show in normal” pins on this device?')) return;
+    watchingIds.clear();
+    savePersonal();
+    render();
+  });
   document.getElementById('reloadLatest').addEventListener('click', () => {
     forceReloadLatest();
   });
   document.querySelector('main.wrap').addEventListener('change', (e) => {
     const t = e.target;
-    if (t && t.matches('input.exclude-toggle')) {
+    if (!t) return;
+    if (t.matches('input.exclude-toggle')) {
       setExcluded(t.dataset.id, t.checked);
+    } else if (t.matches('input.watch-toggle')) {
+      setWatching(t.dataset.id, t.checked);
     }
   });
 }
 
 function filtered() {
   return DATA.homes.filter((h) => {
+    if (!inNormalList(h)) return false;
+    if (statusFilter !== 'all' && h.status !== statusFilter) return false;
+    if (schoolFilter && h.schoolBand !== 'Top') return false;
+    if (maxPeakCommute !== null && peakValue(h) > maxPeakCommute) return false;
+    if (hideExcluded && isExcluded(h)) return false;
+    return true;
+  });
+}
+
+function archivedList() {
+  return DATA.homes.filter((h) => {
+    if (!isArchived(h)) return false;
     if (statusFilter !== 'all' && h.status !== statusFilter) return false;
     if (schoolFilter && h.schoolBand !== 'Top') return false;
     if (maxPeakCommute !== null && peakValue(h) > maxPeakCommute) return false;
@@ -690,39 +761,66 @@ function excludeCard(h) {
   const on = isExcluded(h);
   return `<label class="card-exclude"><input class="exclude-toggle" type="checkbox" data-id="${h.id}" ${on ? 'checked' : ''}> Exclude from my list</label>`;
 }
+function watchCell(h) {
+  const on = isWatching(h);
+  return `<td class="watch-cell"><input class="watch-toggle" type="checkbox" data-id="${h.id}" ${on ? 'checked' : ''} title="Show in normal tabs on this device" aria-label="Show ${h.address} in normal tabs"></td>`;
+}
+function watchCard(h) {
+  const on = isWatching(h);
+  return `<label class="card-watch"><input class="watch-toggle" type="checkbox" data-id="${h.id}" ${on ? 'checked' : ''}> Show in normal tabs</label>`;
+}
+function rowClass(h) {
+  const parts = [];
+  if (isExcluded(h)) parts.push('excluded');
+  if (isArchived(h) && isWatching(h)) parts.push('watching');
+  return parts.join(' ');
+}
+function watchingBadge(h) {
+  if (!isArchived(h) || !isWatching(h)) return '';
+  return `<span class="badge watching">watching</span>`;
+}
 
 function tableWrap(headers, rowsHtml) {
   if (!rowsHtml) return `<div class="empty">No homes match this filter.</div>`;
-  return `<div class="table-scroll"><table><thead><tr>${headers.map((h) =>
-    h === 'X' ? `<th class="exclude-cell" title="Exclude">X</th>` : `<th>${h}</th>`
-  ).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+  return `<div class="table-scroll"><table><thead><tr>${headers.map((h) => {
+    if (h === 'X') return `<th class="exclude-cell" title="Exclude">X</th>`;
+    if (h === 'Show') return `<th class="watch-cell" title="Show in normal tabs">Show</th>`;
+    return `<th>${h}</th>`;
+  }).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
 }
 
 function render() {
   const list = filtered();
+  const archived = archivedList();
   const active = DATA.homes.filter((h) => h.status === 'Active');
+  const archivedCount = DATA.homes.filter((h) => isArchived(h)).length;
   const topActive = active.filter((h) => h.schoolBand === 'Top').length;
   const peakNote = maxPeakCommute !== null
     ? ` · ${peakModeLabel()} ≤ ${maxPeakCommute} min`
     : '';
   const exNote = hideExcluded && excludedIds.size ? ` · hiding ${excludedIds.size}` : '';
+  const watchNote = watchingIds.size ? ` · ${watchingIds.size} watching` : '';
   document.getElementById('stats').innerHTML = [
     `<span class="pill on">${DATA.homes.length} homes</span>`,
     `<span class="pill">${active.length} active</span>`,
+    `<span class="pill">${archivedCount} archived</span>`,
     `<span class="pill">${topActive} active · Top schools</span>`,
-    `<span class="pill">Showing ${list.length}${peakNote}${exNote}</span>`,
+    `<span class="pill">Showing ${list.length}${peakNote}${exNote}${watchNote}</span>`,
   ].join('');
   document.getElementById('excludeCount').textContent = excludedIds.size
     ? `${excludedIds.size} excluded on this device`
     : 'No personal excludes yet';
+  document.getElementById('watchCount').textContent = watchingIds.size
+    ? `${watchingIds.size} watching (show in normal)`
+    : 'No watching pins yet';
 
   const prio = sortedPriority(list);
   document.getElementById('panel-priority').innerHTML = tableWrap(
     ['X', 'Address', 'Status', 'Price', 'Schools', 'High school', 'Rush', 'Min/Avg/Max', 'Off-peak', 'Golf', 'Basement', 'Garage', 'Link'],
-    prio.map((h) => `<tr class="${isExcluded(h) ? 'excluded' : ''}">
+    prio.map((h) => `<tr class="${rowClass(h)}">
       ${excludeCell(h)}
       <td>${addrCell(h)}</td>
-      <td>${statusBadge(h)}</td>
+      <td>${statusBadge(h)} ${watchingBadge(h)}</td>
       <td class="num">${money(h.price)}</td>
       <td>${bandBadge(h)}</td>
       <td>${h.high}</td>
@@ -738,9 +836,9 @@ function render() {
 
   document.getElementById('panel-schools').innerHTML = tableWrap(
     ['X', 'Address', 'Band', 'Elementary', 'Middle', 'High', 'Note'],
-    list.map((h) => `<tr class="${isExcluded(h) ? 'excluded' : ''}">
+    list.map((h) => `<tr class="${rowClass(h)}">
       ${excludeCell(h)}
-      <td>${addrCell(h)}</td>
+      <td>${addrCell(h)} ${watchingBadge(h)}</td>
       <td>${bandBadge(h)}</td>
       <td>${h.elem}</td>
       <td>${h.middle}</td>
@@ -751,9 +849,9 @@ function render() {
 
   document.getElementById('panel-commute').innerHTML = tableWrap(
     ['X', 'Address', 'Rush range', 'Min', 'Avg', 'Max', 'Off-peak', 'Route', 'Price'],
-    [...list].sort((a, b) => peakValue(a) - peakValue(b)).map((h) => `<tr class="${isExcluded(h) ? 'excluded' : ''}">
+    [...list].sort((a, b) => peakValue(a) - peakValue(b)).map((h) => `<tr class="${rowClass(h)}">
       ${excludeCell(h)}
-      <td>${addrCell(h)}</td>
+      <td>${addrCell(h)} ${watchingBadge(h)}</td>
       <td>${h.commuteRush}</td>
       <td class="num">${h.peakCommuteMin}</td>
       <td class="num">${h.peakCommuteAvg}</td>
@@ -766,9 +864,9 @@ function render() {
 
   document.getElementById('panel-golf').innerHTML = tableWrap(
     ['X', 'Address', 'Access', 'Detail', 'Link'],
-    list.map((h) => `<tr class="${isExcluded(h) ? 'excluded' : ''}">
+    list.map((h) => `<tr class="${rowClass(h)}">
       ${excludeCell(h)}
-      <td>${addrCell(h)}</td>
+      <td>${addrCell(h)} ${watchingBadge(h)}</td>
       <td>${h.golfKind}</td>
       <td>${h.golf}</td>
       <td><a class="link" href="${h.url}" target="_blank" rel="noopener">Open</a></td>
@@ -777,10 +875,10 @@ function render() {
 
   document.getElementById('panel-all').innerHTML = tableWrap(
     ['X', 'Address', 'Status', 'Price', 'Beds/Baths', 'Sq Ft', '$/Sq Ft', 'Lot', 'Year', 'HOA/mo', 'Pool', 'Basement', 'Garage', 'Link'],
-    [...list].sort((a, b) => b.price - a.price).map((h) => `<tr class="${isExcluded(h) ? 'excluded' : ''}">
+    [...list].sort((a, b) => b.price - a.price).map((h) => `<tr class="${rowClass(h)}">
       ${excludeCell(h)}
       <td>${addrCell(h)}</td>
-      <td>${statusBadge(h)}</td>
+      <td>${statusBadge(h)} ${watchingBadge(h)}</td>
       <td class="num">${money(h.price)}</td>
       <td>${h.beds} / ${h.baths}</td>
       <td class="num">${h.sqft.toLocaleString()}</td>
@@ -797,7 +895,7 @@ function render() {
 
   document.getElementById('panel-cards').innerHTML = list.length
     ? `<div class="cards">${prio.map((h) => `
-      <article class="card ${isExcluded(h) ? 'excluded' : ''}">
+      <article class="card ${rowClass(h)}">
         ${excludeCard(h)}
         <div class="card-top">
           <div>
@@ -808,6 +906,7 @@ function render() {
         </div>
         <div class="card-tags">
           ${statusBadge(h)}
+          ${watchingBadge(h)}
           ${bandBadge(h)}
           <span class="badge">peak ${rushTriple(h)}</span>
           <span class="badge">off-peak ${h.commuteOffPeak}</span>
@@ -820,6 +919,26 @@ function render() {
         <a class="link" href="${h.url}" target="_blank" rel="noopener">Open listing →</a>
       </article>`).join('')}</div>`
     : `<div class="empty">No homes match this filter.</div>`;
+
+  const archPrio = sortedPriority(archived);
+  document.getElementById('panel-archive').innerHTML = archived.length
+    ? `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Shared archive — check <strong>Show</strong> to pin a home back into normal tabs on this device only (e.g. under contract you hope falls through).</p>
+      ${tableWrap(
+        ['Show', 'X', 'Address', 'Status', 'Price', 'Schools', 'High school', 'Rush', 'Golf', 'Link'],
+        archPrio.map((h) => `<tr class="${rowClass(h)}">
+          ${watchCell(h)}
+          ${excludeCell(h)}
+          <td>${addrCell(h)}</td>
+          <td>${statusBadge(h)}</td>
+          <td class="num">${money(h.price)}</td>
+          <td>${bandBadge(h)}</td>
+          <td>${h.high}</td>
+          <td>${h.commuteRush}</td>
+          <td>${h.golfKind}</td>
+          <td><a class="link" href="${h.url}" target="_blank" rel="noopener">Open</a></td>
+        </tr>`).join('')
+      )}`
+    : `<div class="empty">No archived homes.</div>`;
 }
 
 boot().catch((err) => {
