@@ -425,6 +425,169 @@
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
+  .score-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .score-bar .mode-group {
+    display: flex;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    background: var(--surface);
+  }
+  .score-bar .mode-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .score-bar .mode-group input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .score-bar .mode-group label:has(input:checked) {
+    background: var(--surface2);
+    color: var(--accent2);
+  }
+  .score-bar button {
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .score-bar button:hover { color: var(--text); border-color: var(--accent2); }
+  .score-bar .weight-sum.ok { color: var(--ok); }
+  .score-bar .weight-sum.warn { color: var(--warn); }
+  .score-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+  .score-controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .score-controls > summary {
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--text);
+    list-style: none;
+  }
+  .score-controls > summary::-webkit-details-marker { display: none; }
+  .score-weights {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .score-weights label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  .score-weights input {
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 14px;
+  }
+  .score-maps {
+    margin-top: 14px;
+    display: grid;
+    gap: 12px;
+  }
+  .score-map-block {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .score-map-block h4 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .score-map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+  }
+  .score-map-grid label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .score-map-grid input {
+    width: 56px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 13px;
+  }
+  .score-bands {
+    display: grid;
+    gap: 6px;
+  }
+  .score-bands .band-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .score-bands .band-row input {
+    width: 88px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 13px;
+  }
+  .score-bands .band-row input.pts { width: 52px; }
+  .badge.score {
+    color: var(--accent);
+    border-color: #9e6a03;
+  }
+  .pts-cell {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.35;
+    max-width: 220px;
+  }
 </style>
 </head>
 <body>
@@ -444,6 +607,7 @@
       <button class="tab" data-panel="cards">Cards</button>
       <button class="tab" data-panel="all">All specs</button>
       <button class="tab" data-panel="archive">Archive</button>
+      <button class="tab" data-panel="score">Score</button>
     </div>
 
     <div class="filters">
@@ -488,20 +652,49 @@
     <section class="panel" id="panel-cards"></section>
     <section class="panel" id="panel-all"></section>
     <section class="panel" id="panel-archive"></section>
+    <section class="panel" id="panel-score"></section>
 
     <p class="footer" id="footer"></p>
   </main>
 
 <script>
-const bandRank = { Top: 0, Strong: 1, Mixed: 2 };
-const APP_BUILD = '2026-12-01b'; // bump on each deploy so phones can confirm they got latest
+const APP_BUILD = '2026-12-01c'; // bump on each deploy so phones can confirm they got latest
 const STORAGE_KEY = 'house-list-excludes-v1';
 const HIDE_KEY = 'house-list-hide-excluded-v1';
 const WATCH_KEY = 'house-list-watch-archived-v1';
 const CAVEATS_KEY = 'house-list-caveats-open-v1';
+const SCORE_MODE_KEY = 'house-list-score-mode-v1';
+const SCORE_CUSTOM_KEY = 'house-list-score-custom-v1';
 const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const statusClass = (s) => s === 'Active' ? 'active' : s === 'Sold' ? 'sold' : 'contract';
 const bandClass = (b) => b.toLowerCase();
+
+const DEFAULT_SCORE = {
+  weights: { schools: 30, price: 25, rush: 20, golf: 15, basement: 5, garage: 5 },
+  schools: { Top: 5, Strong: 3, Mixed: 1 },
+  priceBands: [
+    { max: 1200000, points: 5 },
+    { max: 1500000, points: 4 },
+    { max: 1800000, points: 3 },
+    { max: 2100000, points: 2 },
+    { max: null, points: 1 },
+  ],
+  rushBands: [
+    { max: 25, points: 5 },
+    { max: 35, points: 4 },
+    { max: 45, points: 3 },
+    { max: 55, points: 2 },
+    { max: null, points: 1 },
+  ],
+  golf: {
+    'On course': 5,
+    'Club in community': 3,
+    'Nearby clubs': 2,
+    'Lake / rec, not golf': 1,
+  },
+  basement: { Finished: 5, Unfinished: 3, None: 1 },
+  garage: { '4+': 5, '3': 4, '2': 3, '1': 2, '0': 1 },
+};
 
 let DATA = null;
 let statusFilter = 'all';
@@ -511,6 +704,8 @@ let peakMode = 'avg'; // min | avg | max
 let excludedIds = new Set();
 let hideExcluded = false;
 let watchingIds = new Set(); // personal: show shared-archived homes in normal tabs
+let scoreProfileMode = 'defaults'; // defaults | custom
+let scoreCustom = null; // null until first edit / reset
 
 async function clearSiteCaches() {
   if (!('caches' in window)) return;
@@ -533,6 +728,136 @@ async function forceReloadLatest() {
   location.replace(url.toString());
 }
 
+function cloneScore(profile) {
+  return JSON.parse(JSON.stringify(profile));
+}
+
+function normalizeScoreProfile(raw) {
+  const base = cloneScore(DEFAULT_SCORE);
+  if (!raw || typeof raw !== 'object') return base;
+  if (raw.weights && typeof raw.weights === 'object') {
+    for (const k of Object.keys(base.weights)) {
+      const n = Number(raw.weights[k]);
+      if (!Number.isNaN(n)) base.weights[k] = n;
+    }
+  }
+  if (raw.schools && typeof raw.schools === 'object') {
+    for (const k of Object.keys(base.schools)) {
+      const n = Number(raw.schools[k]);
+      if (!Number.isNaN(n)) base.schools[k] = Math.min(5, Math.max(1, n));
+    }
+  }
+  if (Array.isArray(raw.priceBands) && raw.priceBands.length) {
+    base.priceBands = raw.priceBands.map((b) => ({
+      max: b.max == null || b.max === '' ? null : Number(b.max),
+      points: Math.min(5, Math.max(1, Number(b.points) || 1)),
+    }));
+  }
+  if (Array.isArray(raw.rushBands) && raw.rushBands.length) {
+    base.rushBands = raw.rushBands.map((b) => ({
+      max: b.max == null || b.max === '' ? null : Number(b.max),
+      points: Math.min(5, Math.max(1, Number(b.points) || 1)),
+    }));
+  }
+  if (raw.golf && typeof raw.golf === 'object') {
+    for (const k of Object.keys(base.golf)) {
+      const n = Number(raw.golf[k]);
+      if (!Number.isNaN(n)) base.golf[k] = Math.min(5, Math.max(1, n));
+    }
+  }
+  if (raw.basement && typeof raw.basement === 'object') {
+    for (const k of Object.keys(base.basement)) {
+      const n = Number(raw.basement[k]);
+      if (!Number.isNaN(n)) base.basement[k] = Math.min(5, Math.max(1, n));
+    }
+  }
+  if (raw.garage && typeof raw.garage === 'object') {
+    for (const k of Object.keys(base.garage)) {
+      const n = Number(raw.garage[k]);
+      if (!Number.isNaN(n)) base.garage[k] = Math.min(5, Math.max(1, n));
+    }
+  }
+  return base;
+}
+
+function activeScoreProfile() {
+  if (scoreProfileMode === 'custom') {
+    if (!scoreCustom) scoreCustom = cloneScore(DEFAULT_SCORE);
+    return scoreCustom;
+  }
+  return DEFAULT_SCORE;
+}
+
+function ensureCustomWritable() {
+  // Editing while on Defaults starts Custom from Defaults (so on-screen values match).
+  if (scoreProfileMode !== 'custom') {
+    scoreCustom = cloneScore(DEFAULT_SCORE);
+    scoreProfileMode = 'custom';
+  } else if (!scoreCustom) {
+    scoreCustom = cloneScore(DEFAULT_SCORE);
+  }
+  savePersonal();
+}
+
+function weightSum(profile) {
+  return Object.values(profile.weights).reduce((a, b) => a + Number(b || 0), 0);
+}
+
+function normalizedWeights(profile) {
+  const sum = weightSum(profile);
+  const w = profile.weights;
+  if (!sum) {
+    return { schools: 1 / 6, price: 1 / 6, rush: 1 / 6, golf: 1 / 6, basement: 1 / 6, garage: 1 / 6 };
+  }
+  return {
+    schools: w.schools / sum,
+    price: w.price / sum,
+    rush: w.rush / sum,
+    golf: w.golf / sum,
+    basement: w.basement / sum,
+    garage: w.garage / sum,
+  };
+}
+
+function bandPoints(bands, value) {
+  const v = Number(value);
+  for (const b of bands) {
+    if (b.max == null || Number.isNaN(Number(b.max))) return b.points;
+    if (!Number.isNaN(v) && v <= Number(b.max)) return b.points;
+  }
+  return 1;
+}
+
+function factorPoints(h, profile) {
+  const schools = profile.schools[h.schoolBand] ?? 1;
+  const price = bandPoints(profile.priceBands, h.price);
+  const rush = bandPoints(profile.rushBands, h.peakCommuteAvg ?? 99);
+  const golf = profile.golf[h.golfKind] ?? 1;
+  const basement = profile.basement[h.basement] ?? 1;
+  const bays = h.garageBays ?? h.garage ?? 0;
+  const gKey = bays >= 4 ? '4+' : String(bays);
+  const garage = profile.garage[gKey] ?? 1;
+  return { schools, price, rush, golf, basement, garage };
+}
+
+/** 0–100 display score from active profile */
+function totalScore(h, profile = activeScoreProfile()) {
+  const pts = factorPoints(h, profile);
+  const w = normalizedWeights(profile);
+  const raw =
+    w.schools * pts.schools +
+    w.price * pts.price +
+    w.rush * pts.rush +
+    w.golf * pts.golf +
+    w.basement * pts.basement +
+    w.garage * pts.garage;
+  return Math.round(raw * 20 * 10) / 10; // one decimal on 0–100
+}
+
+function scoreBreakdown(h, profile = activeScoreProfile()) {
+  return factorPoints(h, profile);
+}
+
 function loadPersonal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -542,10 +867,16 @@ function loadPersonal() {
     const watchRaw = localStorage.getItem(WATCH_KEY);
     const watchArr = watchRaw ? JSON.parse(watchRaw) : [];
     watchingIds = new Set(Array.isArray(watchArr) ? watchArr : []);
+    const mode = localStorage.getItem(SCORE_MODE_KEY);
+    scoreProfileMode = mode === 'custom' ? 'custom' : 'defaults';
+    const customRaw = localStorage.getItem(SCORE_CUSTOM_KEY);
+    scoreCustom = customRaw ? normalizeScoreProfile(JSON.parse(customRaw)) : null;
   } catch (_) {
     excludedIds = new Set();
     hideExcluded = false;
     watchingIds = new Set();
+    scoreProfileMode = 'defaults';
+    scoreCustom = null;
   }
 }
 
@@ -554,6 +885,8 @@ function savePersonal() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...excludedIds]));
     localStorage.setItem(HIDE_KEY, hideExcluded ? '1' : '0');
     localStorage.setItem(WATCH_KEY, JSON.stringify([...watchingIds]));
+    localStorage.setItem(SCORE_MODE_KEY, scoreProfileMode);
+    if (scoreCustom) localStorage.setItem(SCORE_CUSTOM_KEY, JSON.stringify(scoreCustom));
   } catch (_) { /* private mode / quota */ }
 }
 
@@ -608,7 +941,7 @@ async function boot() {
     `Honeywell commute → ${h.address} (${h.note}). Updated ${DATA.meta.updated}.`;
   document.getElementById('caveatsBody').innerHTML =
     `<strong>Read this:</strong> ${DATA.meta.caveats.join(' ')} ` +
-    `<strong>Personal excludes</strong> and <strong>Show in normal</strong> (for archived homes) are saved on this device/browser only (not shared). ` +
+    `<strong>Personal excludes</strong>, <strong>Show in normal</strong>, and <strong>Score</strong> weights (Defaults vs Custom) are saved on this device/browser only (not shared). ` +
     `<strong>Shared archive</strong> is set in the data file and applies to everyone after deploy. ` +
     `Tap <strong>Reload latest</strong> if the home-screen app looks stale (iPhone and Android).`;
   const caveatsEl = document.getElementById('caveats');
@@ -626,7 +959,7 @@ async function boot() {
     } catch (_) { /* ignore */ }
   });
   document.getElementById('footer').textContent =
-    `Excludes and watching persist in this browser. Shared archive is in the data file. Build ${APP_BUILD} — use Reload latest to pull updates.`;
+    `Excludes, watching, and Score profiles persist in this browser. Shared archive is in the data file. Build ${APP_BUILD} — use Reload latest to pull updates.`;
   const hideEl = document.getElementById('hideExcluded');
   hideEl.checked = hideExcluded;
   document.getElementById('hideExcludedLabel').classList.toggle('on', hideExcluded);
@@ -700,8 +1033,50 @@ function bindUi() {
       setExcluded(t.dataset.id, t.checked);
     } else if (t.matches('input.watch-toggle')) {
       setWatching(t.dataset.id, t.checked);
+    } else if (t.matches('input[name="scoreMode"]')) {
+      scoreProfileMode = t.value === 'custom' ? 'custom' : 'defaults';
+      savePersonal();
+      render();
+    } else if (t.matches('[data-score-edit]')) {
+      applyScoreEdit(t);
     }
   });
+  document.querySelector('main.wrap').addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest('#resetScoreCustom');
+    if (!btn) return;
+    if (!confirm('Overwrite your Custom score profile with the built-in Defaults? Your Custom settings will be replaced (Defaults mode is unchanged).')) return;
+    scoreCustom = cloneScore(DEFAULT_SCORE);
+    savePersonal();
+    render();
+  });
+}
+
+function applyScoreEdit(el) {
+  ensureCustomWritable();
+  const kind = el.dataset.scoreEdit;
+  const key = el.dataset.key;
+  const idx = el.dataset.idx != null ? Number(el.dataset.idx) : null;
+  const field = el.dataset.field;
+  const n = Number(el.value);
+  if (kind === 'weight' && key) {
+    scoreCustom.weights[key] = Number.isNaN(n) ? 0 : n;
+  } else if (kind === 'schools' && key) {
+    scoreCustom.schools[key] = Math.min(5, Math.max(1, Number.isNaN(n) ? 1 : n));
+  } else if (kind === 'golf' && key) {
+    scoreCustom.golf[key] = Math.min(5, Math.max(1, Number.isNaN(n) ? 1 : n));
+  } else if (kind === 'basement' && key) {
+    scoreCustom.basement[key] = Math.min(5, Math.max(1, Number.isNaN(n) ? 1 : n));
+  } else if (kind === 'garage' && key) {
+    scoreCustom.garage[key] = Math.min(5, Math.max(1, Number.isNaN(n) ? 1 : n));
+  } else if (kind === 'priceBand' && idx != null && scoreCustom.priceBands[idx]) {
+    if (field === 'max') scoreCustom.priceBands[idx].max = el.value === '' ? null : n;
+    if (field === 'points') scoreCustom.priceBands[idx].points = Math.min(5, Math.max(1, Number.isNaN(n) ? 1 : n));
+  } else if (kind === 'rushBand' && idx != null && scoreCustom.rushBands[idx]) {
+    if (field === 'max') scoreCustom.rushBands[idx].max = el.value === '' ? null : n;
+    if (field === 'points') scoreCustom.rushBands[idx].points = Math.min(5, Math.max(1, Number.isNaN(n) ? 1 : n));
+  }
+  savePersonal();
+  render();
 }
 
 function filtered() {
@@ -727,13 +1102,23 @@ function archivedList() {
 }
 
 function sortedPriority(list) {
+  const profile = activeScoreProfile();
   return [...list].sort((a, b) => {
-    const band = bandRank[a.schoolBand] - bandRank[b.schoolBand];
-    if (band) return band;
-    const r = peakValue(a) - peakValue(b);
+    const s = totalScore(b, profile) - totalScore(a, profile);
+    if (s) return s;
+    const r = (a.peakCommuteAvg ?? 99) - (b.peakCommuteAvg ?? 99);
     if (r) return r;
     return a.price - b.price;
   });
+}
+
+function scoreBadge(h) {
+  return `<span class="badge score">${totalScore(h).toFixed(1)}</span>`;
+}
+
+function ptsCell(h) {
+  const p = scoreBreakdown(h);
+  return `<div class="pts-cell">Sch ${p.schools} · $ ${p.price} · Rush ${p.rush}<br>Golf ${p.golf} · Bsmt ${p.basement} · Gar ${p.garage}</div>`;
 }
 
 function addrCell(h) {
@@ -815,11 +1200,12 @@ function render() {
 
   const prio = sortedPriority(list);
   document.getElementById('panel-priority').innerHTML = tableWrap(
-    ['X', 'Address', 'Status', 'Price', 'Schools', 'High school', 'Rush', 'Min/Avg/Max', 'Off-peak', 'Golf', 'Basement', 'Garage', 'Link'],
+    ['X', 'Address', 'Status', 'Score', 'Price', 'Schools', 'High school', 'Rush', 'Min/Avg/Max', 'Off-peak', 'Golf', 'Basement', 'Garage', 'Link'],
     prio.map((h) => `<tr class="${rowClass(h)}">
       ${excludeCell(h)}
       <td>${addrCell(h)}</td>
       <td>${statusBadge(h)} ${watchingBadge(h)}</td>
+      <td class="num">${scoreBadge(h)}</td>
       <td class="num">${money(h.price)}</td>
       <td>${bandBadge(h)}</td>
       <td>${h.high}</td>
@@ -906,6 +1292,7 @@ function render() {
         <div class="card-tags">
           ${statusBadge(h)}
           ${watchingBadge(h)}
+          ${scoreBadge(h)}
           ${bandBadge(h)}
           <span class="badge">peak ${rushTriple(h)}</span>
           <span class="badge">off-peak ${h.commuteOffPeak}</span>
@@ -923,12 +1310,13 @@ function render() {
   document.getElementById('panel-archive').innerHTML = archived.length
     ? `<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Shared archive — check <strong>Show</strong> to pin a home back into normal tabs on this device only (e.g. under contract you hope falls through).</p>
       ${tableWrap(
-        ['Show', 'X', 'Address', 'Status', 'Price', 'Schools', 'High school', 'Rush', 'Golf', 'Link'],
+        ['Show', 'X', 'Address', 'Status', 'Score', 'Price', 'Schools', 'High school', 'Rush', 'Golf', 'Link'],
         archPrio.map((h) => `<tr class="${rowClass(h)}">
           ${watchCell(h)}
           ${excludeCell(h)}
           <td>${addrCell(h)}</td>
           <td>${statusBadge(h)}</td>
+          <td class="num">${scoreBadge(h)}</td>
           <td class="num">${money(h.price)}</td>
           <td>${bandBadge(h)}</td>
           <td>${h.high}</td>
@@ -938,6 +1326,97 @@ function render() {
         </tr>`).join('')
       )}`
     : `<div class="empty">No archived homes.</div>`;
+
+  renderScorePanel(list);
+}
+
+function renderScorePanel(list) {
+  const profile = activeScoreProfile();
+  const sum = weightSum(profile);
+  const sumOk = Math.abs(sum - 100) < 0.01;
+  const profileLabel = scoreProfileMode === 'custom' ? 'Custom' : 'Defaults';
+  // When viewing Defaults, show default values in controls but edits switch to Custom via ensureCustomWritable
+  const shown = scoreProfileMode === 'custom' ? (scoreCustom || cloneScore(DEFAULT_SCORE)) : DEFAULT_SCORE;
+  const ranked = sortedPriority(list);
+  const mapsOpen = !!document.querySelector('#panel-score details.score-controls')?.open;
+
+  const weightFields = ['schools', 'price', 'rush', 'golf', 'basement', 'garage']
+    .map((k) => {
+      const label = k === 'rush' ? 'Rush avg' : k.charAt(0).toUpperCase() + k.slice(1);
+      return `<label>${label}<input type="number" min="0" max="100" step="1" data-score-edit="weight" data-key="${k}" value="${shown.weights[k]}"></label>`;
+    }).join('');
+
+  const mapInputs = (kind, obj) => Object.keys(obj).map((k) =>
+    `<label><span>${k}</span><input type="number" min="1" max="5" step="1" data-score-edit="${kind}" data-key="${k}" value="${obj[k]}"></label>`
+  ).join('');
+
+  const bandRows = (kind, bands) => bands.map((b, i) => `
+    <div class="band-row">
+      <span>≤</span>
+      <input type="number" data-score-edit="${kind}" data-idx="${i}" data-field="max" value="${b.max == null ? '' : b.max}" placeholder="no max">
+      <span>→ pts</span>
+      <input class="pts" type="number" min="1" max="5" step="1" data-score-edit="${kind}" data-idx="${i}" data-field="points" value="${b.points}">
+    </div>`).join('');
+
+  document.getElementById('panel-score').innerHTML = `
+    <div class="score-bar">
+      <div class="mode-group" role="radiogroup" aria-label="Score profile">
+        <label><input type="radio" name="scoreMode" value="defaults" ${scoreProfileMode === 'defaults' ? 'checked' : ''}> Use Defaults</label>
+        <label><input type="radio" name="scoreMode" value="custom" ${scoreProfileMode === 'custom' ? 'checked' : ''}> Use Custom</label>
+      </div>
+      <button type="button" id="resetScoreCustom">Reset custom to defaults</button>
+      <span class="weight-sum ${sumOk ? 'ok' : 'warn'}">Weights sum: ${sum}${sumOk ? '' : ' (normalized for ranking)'}</span>
+      <span>Active: <strong style="color:var(--text)">${profileLabel}</strong></span>
+    </div>
+    <p class="score-note">Priority, Cards, and Archive sort by this score. Settings are device-local. Editing any control switches to <strong>Use Custom</strong> and keeps Defaults intact for compare.</p>
+    <details class="score-controls"${mapsOpen ? ' open' : ''}>
+      <summary>Weights &amp; point maps</summary>
+      <div class="score-weights">${weightFields}</div>
+      <div class="score-maps">
+        <div class="score-map-block">
+          <h4>Schools (1–5)</h4>
+          <div class="score-map-grid">${mapInputs('schools', shown.schools)}</div>
+        </div>
+        <div class="score-map-block">
+          <h4>Price bands (first match ≤ max)</h4>
+          <div class="score-bands">${bandRows('priceBand', shown.priceBands)}</div>
+        </div>
+        <div class="score-map-block">
+          <h4>Rush avg bands (minutes)</h4>
+          <div class="score-bands">${bandRows('rushBand', shown.rushBands)}</div>
+        </div>
+        <div class="score-map-block">
+          <h4>Golf</h4>
+          <div class="score-map-grid">${mapInputs('golf', shown.golf)}</div>
+        </div>
+        <div class="score-map-block">
+          <h4>Basement</h4>
+          <div class="score-map-grid">${mapInputs('basement', shown.basement)}</div>
+        </div>
+        <div class="score-map-block">
+          <h4>Garage bays</h4>
+          <div class="score-map-grid">${mapInputs('garage', shown.garage)}</div>
+        </div>
+      </div>
+    </details>
+    ${tableWrap(
+      ['#', 'Score', 'Address', 'Status', 'Price', 'Schools', 'Rush avg', 'Golf', 'Basement', 'Garage', 'Points', 'Link'],
+      ranked.map((h, i) => `<tr class="${rowClass(h)}">
+        <td class="num">${i + 1}</td>
+        <td class="num">${scoreBadge(h)}</td>
+        <td>${addrCell(h)}</td>
+        <td>${statusBadge(h)} ${watchingBadge(h)}</td>
+        <td class="num">${money(h.price)}</td>
+        <td>${bandBadge(h)}</td>
+        <td class="num">${h.peakCommuteAvg ?? '—'}</td>
+        <td>${h.golfKind}</td>
+        <td>${h.basement}</td>
+        <td class="num">${garageLabel(h)}</td>
+        <td>${ptsCell(h)}</td>
+        <td><a class="link" href="${h.url}" target="_blank" rel="noopener">Open</a></td>
+      </tr>`).join('')
+    )}
+  `;
 }
 
 boot().catch((err) => {
